@@ -1,0 +1,31 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { DatabaseSync } from "node:sqlite";
+import worker from "./dist/server/index.js";
+
+const db = new DatabaseSync("solicitudes-local.sqlite");
+if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'solicitudes'").get()) {
+  db.exec(await readFile("drizzle/0000_solicitudes.sql", "utf8"));
+}
+const env = {
+  DB: { prepare: sql => ({ bind: (...args) => ({ run: () => db.prepare(sql).run(...args) }) }) },
+  CONTACTO_EMAIL: process.env.CONTACTO_EMAIL,
+  CONTACTO_TELEFONO: process.env.CONTACTO_TELEFONO
+};
+const origin = "http://127.0.0.1:4173";
+
+createServer(async (incoming, outgoing) => {
+  try {
+    const options = { method: incoming.method, headers: incoming.headers };
+    if (incoming.method !== "GET" && incoming.method !== "HEAD") {
+      options.body = Readable.toWeb(incoming);
+      options.duplex = "half";
+    }
+    const response = await worker.fetch(new Request(origin + incoming.url, options), env);
+    outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+    outgoing.end(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    outgoing.writeHead(500).end("Error interno");
+  }
+}).listen(4173, "127.0.0.1", () => console.log(origin));
