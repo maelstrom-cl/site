@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#101924">
 <title>MAELSTROM | Instalaciones e ingeniería de gas</title>
 <link rel="icon" href="maelstrom-remolino.png" type="image/png">
-<link rel="stylesheet" href="estilos.css?v=emblema">
-<script src="sitio.js" defer></script>
+<link rel="stylesheet" href="estilos.css?v=galeria">
+<script src="sitio.js?v=galeria" defer></script>
 </head>
 <body>
 <a class="skip" href="#inicio">Ir al contenido</a>
@@ -73,7 +73,11 @@
     <p class="eyebrow"><span></span> PORTAFOLIO</p>
     <h2>Proyectos ejecutados.</h2>
     <p class="lead">Proyectos de prueba con imágenes referenciales.</p>
-    <div class="project-grid">
+    <div class="project-controls" hidden>
+      <button type="button" id="proyecto-anterior" aria-controls="galeria-proyectos">Anterior</button>
+      <button type="button" id="proyecto-siguiente" aria-controls="galeria-proyectos">Siguiente</button>
+    </div>
+    <div class="project-grid" id="galeria-proyectos" role="region" aria-label="Galería de proyectos de prueba" tabindex="0">
       <article class="project-card">
         <img src="domiciliaria.jpg" alt="" width="500" height="500" loading="lazy">
         <div class="project-copy">
@@ -96,6 +100,22 @@
           <p class="project-sector">Industrial</p>
           <h3>Ampliación de red en planta productiva</h3>
           <p>Dimensionamiento de la ampliación, elaboración de planos y preparación de los antecedentes para la declaración TC7.</p>
+        </div>
+      </article>
+      <article class="project-card">
+        <img src="portada.jpg" alt="" width="1440" height="960" loading="lazy" class="project-photo-right">
+        <div class="project-copy">
+          <p class="project-sector">Industrial</p>
+          <h3>Adecuación de red en taller</h3>
+          <p>Revisión de la red existente y actualización del trazado para incorporar equipos a gas al área de trabajo.</p>
+        </div>
+      </article>
+      <article class="project-card">
+        <img src="nosotros.jpg" alt="" width="1680" height="560" loading="lazy">
+        <div class="project-copy">
+          <p class="project-sector">Comercial</p>
+          <h3>Central de GLP para centro de distribución</h3>
+          <p>Diseño de la central, planimetría de la red en media presión y preparación de antecedentes para el TC2.</p>
         </div>
       </article>
     </div>

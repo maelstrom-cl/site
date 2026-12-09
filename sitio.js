@@ -1,6 +1,38 @@
 const menu = document.querySelector(".menu");
 const nav = document.querySelector("#nav");
 
+const projectTrack = document.querySelector("#galeria-proyectos");
+const projectControls = document.querySelector(".project-controls");
+const previousProject = document.querySelector("#proyecto-anterior");
+const nextProject = document.querySelector("#proyecto-siguiente");
+
+if (projectTrack && projectControls && previousProject && nextProject) {
+  const updateProjectControls = () => {
+    const maxScroll = projectTrack.scrollWidth - projectTrack.clientWidth;
+    projectControls.hidden = maxScroll <= 1;
+    previousProject.disabled = projectTrack.scrollLeft <= 1;
+    nextProject.disabled = projectTrack.scrollLeft >= maxScroll - 1;
+  };
+
+  const moveProject = direction => {
+    const [first, second] = projectTrack.children;
+    const step = second.offsetLeft - first.offsetLeft;
+    projectTrack.scrollBy({ left: direction * step });
+  };
+
+  previousProject.addEventListener("click", () => moveProject(-1));
+  nextProject.addEventListener("click", () => moveProject(1));
+  projectTrack.addEventListener("scroll", updateProjectControls, { passive: true });
+  projectTrack.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      moveProject(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  });
+  new ResizeObserver(updateProjectControls).observe(projectTrack);
+  updateProjectControls();
+}
+
 function setMenu(open) {
   menu.setAttribute("aria-expanded", String(open));
   menu.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
