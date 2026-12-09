@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const publicSite = "https://maelstrom-ingenieria-gas.handresh.chatgpt.site";
 export const publicAssets = [
   "programa-integridad-maelstrom.pdf", "estilos.css", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
-  "favicon-maelstrom.svg", "portada.jpg", "domiciliaria.jpg", "comercial.jpg", "industrial.jpg", "nosotros.jpg",
+  "favicon-maelstrom.svg", "favicon-maelstrom-light.svg", "favicon-maelstrom-dark.svg", "portada.jpg", "domiciliaria.jpg", "comercial.jpg", "industrial.jpg", "nosotros.jpg",
   "portada-general.jpg", "portada-agua.jpg", "integridad-equipo.jpg", "agua-domicilio.jpg", "agua-comercial.jpg", "agua-industrial.jpg"
 ];
 
@@ -80,8 +80,8 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${descriptions[area]}">`)
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
-      .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("favicon-maelstrom.svg")}" type="image/svg+xml" sizes="any"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=equipo-integridad"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
+      .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("favicon-maelstrom-light.svg")}" type="image/svg+xml" sizes="any"`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=2"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=equipo-integridad"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = specialtyPage ? renderContact(area) : "";
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
