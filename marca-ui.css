@@ -151,6 +151,15 @@ body {
 footer.dark { background: #dbe8f4; border-top: 1px solid #fbfdff; }
 .footer .brand, .footer a:hover { color: var(--ink); }
 .footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.footer-contact { font-style: normal; line-height: 1.45; }
+.footer-contact ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.footer-contact li { display: flex; align-items: flex-start; gap: 9px; }
+.footer-contact svg { width: 19px; height: 19px; flex: 0 0 19px; color: var(--accent); }
+.footer-contact a { text-underline-offset: 3px; }
+
+@media (max-width: 940px) {
+  .footer { flex-wrap: wrap; }
+}
 
 @media (max-width: 900px) {
   .nav-wrap { min-height: 72px; }

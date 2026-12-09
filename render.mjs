@@ -54,6 +54,22 @@ export async function renderPages({ forGithub = false } = {}) {
 </div></header>`;
     const footer = `<footer class="dark"><div class="wrap footer">
   <a class="brand footer-brand" href="${homeHref}" aria-label="MAELSTROM Ingeniería, inicio">${logo}</a>
+  <address class="footer-contact">
+    <ul>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11s-8-5-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <span class="sr-only">Dirección</span><span>Valdivia #300, oficina 1003, Los Ángeles</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2 16 16 0 0 0 16 16 2 2 0 0 0 2-2v-3l-5-2-2 2a13 13 0 0 1-6-6l2-2-2-5Z"/></svg>
+        <a href="tel:+56432638191"><span class="sr-only">Teléfono</span> +56 43 263 8191</a>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <a href="mailto:contacto@mstm.cl"><span class="sr-only">Correo electrónico</span> contacto@mstm.cl</a>
+      </li>
+    </ul>
+  </address>
   <nav aria-label="Enlaces del sitio"><a href="${resource("gas/")}">Gas</a><a href="${resource("hidraulica/")}">Agua potable</a><a href="#contacto">Contacto</a></nav>
 </div></footer>`;
     const head = shell[1]
@@ -61,7 +77,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=cotizar-por-especialidad"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=contacto-pie"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = area === "inicio" ? "" : renderContact(area);
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
