@@ -13,13 +13,19 @@
     // The switch remains usable if the browser blocks storage.
   }
 
+  if (favicon) {
+    function updateFavicon() {
+      const icon = browserTheme.matches ? darkIcon : lightIcon;
+      if (favicon.href !== icon.href) favicon.href = icon.href;
+    }
+
+    updateFavicon();
+    browserTheme.addEventListener("change", updateFavicon);
+  }
+
   function applyAppearance() {
     const theme = selection ?? (browserTheme.matches ? "dark" : "light");
     root.dataset.theme = theme;
-    if (favicon) {
-      const icon = theme === "dark" ? darkIcon : lightIcon;
-      if (favicon.href !== icon.href) favicon.href = icon.href;
-    }
     return theme;
   }
 
