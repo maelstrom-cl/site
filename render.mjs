@@ -55,15 +55,9 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=contraste-portada">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=cotizar-por-especialidad">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
-    const specialty = area === "inicio"
-      ? '<label>Especialidad *<select name="especialidad" required><option value="">Selecciona un área</option><option value="gas">Gas</option><option value="hidraulica">Agua potable</option></select></label>'
-      : `<input type="hidden" name="especialidad" value="${area}">`;
-    let contact = gas[2].replace('<div class="fields">', '<div class="fields">' + specialty);
-    if (area !== "gas") contact = contact.replace('<option>Tramitación SEC</option><option>Corrección de observaciones</option>', "")
-      .replace('<option>Corrección de observaciones</option><option>Tramitación SEC</option>', "");
-    if (forGithub) contact = contact.replace('action="/api/solicitudes"', `action="${publicSite}/api/solicitudes"`);
+    const contact = area === "inicio" ? "" : renderContact(area);
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
     return `${head}\n<body class="page-${area}">
 <a class="skip" href="#inicio">Ir al contenido</a>
@@ -74,5 +68,13 @@ ${contact}
 </main>
 ${footer}
 ${shell[2]}`;
+  }
+
+  function renderContact(area) {
+    const specialty = `<input type="hidden" name="especialidad" value="${area}">`;
+    let contact = gas[2].replace('<div class="fields">', '<div class="fields">' + specialty);
+    if (area === "hidraulica") contact = contact.replace("<option>Corrección de observaciones</option><option>Tramitación SEC</option>", "");
+    if (forGithub) contact = contact.replace('action="/api/solicitudes"', `action="${publicSite}/api/solicitudes"`);
+    return contact;
   }
 }
