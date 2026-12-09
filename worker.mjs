@@ -2,6 +2,7 @@ const tipos = new Set(["Domiciliaria", "Comercial", "Industrial", "Por definir"]
 const servicios = new Set(["Instalación nueva", "Planimetría", "Revisión técnica", "Modificación",
   "Memoria de cálculo", "Corrección de observaciones", "Tramitación SEC", "Consulta por proyectos", "Otros"]);
 
+const especialidades = new Set(["gas", "hidraulica"]);
 const githubPagesOrigin = "https://maelstrom-cl.github.io";
 
 const securityHeaders = {
@@ -55,19 +56,20 @@ async function solicitud(request, env) {
   const telefono = get("telefono");
   const comuna = get("comuna");
   const tipo = get("tipo");
+  const especialidad = body.has("especialidad") ? get("especialidad") : "gas";
   const servicio = get("servicio");
   const descripcion = get("descripcion");
   if (!nombre || nombre.length > 100 || !comuna || comuna.length > 100 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150 || telefono.length > 40 ||
-      !tipos.has(tipo) || !servicios.has(servicio) || !descripcion || descripcion.length > 2500) {
+      !especialidades.has(especialidad) || !tipos.has(tipo) || !servicios.has(servicio) || !descripcion || descripcion.length > 2500) {
     return fail("Revisa los campos obligatorios y el correo electrónico.");
   }
 
   const folio = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
   try {
     await env.DB.prepare(
-      "INSERT INTO solicitudes (folio, nombre, email, telefono, comuna, tipo, servicio, descripcion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(folio, nombre, email, telefono || null, comuna, tipo, servicio, descripcion).run();
+      "INSERT INTO solicitudes (folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(folio, nombre, email, telefono || null, comuna, tipo, servicio, descripcion, especialidad).run();
   } catch {
     return fail("No pudimos registrar la solicitud. Vuelve a intentarlo en unos minutos.", 503);
   }
@@ -88,10 +90,15 @@ export default {
     if (path === "/api/contacto") {
       return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null }, 200, request.headers.get("Origin"));
     }
-    const asset = assets.get(path === "/index.html" ? "/" : path);
+    if (path === "/gas" || path === "/hidraulica") {
+      const canonical = new URL(request.url);
+      canonical.pathname += "/";
+      return Response.redirect(canonical, 308);
+    }
+    const asset = assets.get(path.replace(/\/index\.html$/, "/"));
     if (!asset) return json({ error: "Página no encontrada." }, 404);
     return new Response(request.method === "HEAD" ? null : Uint8Array.from(atob(asset.data), character => character.charCodeAt(0)), {
-      headers: { ...securityHeaders, "Content-Type": asset.type, "Cache-Control": "public, max-age=300" }
+      headers: { ...securityHeaders, "Content-Type": asset.type, "Cache-Control": asset.type.startsWith("text/html") ? "no-cache" : "public, max-age=300" }
     });
   }
 };

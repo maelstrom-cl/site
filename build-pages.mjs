@@ -1,23 +1,11 @@
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import assert from "node:assert/strict";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { publicAssets, renderPages } from "./render.mjs";
 
 const output = "dist/pages";
-const formAction = 'action="/api/solicitudes"';
-const handler = 'action="https://maelstrom-ingenieria-gas.handresh.chatgpt.site/api/solicitudes"';
-
-const html = await readFile("index.html", "utf8");
-assert.equal(html.split(formAction).length, 2, "No se encontró la acción del formulario original.");
-await mkdir(output, { recursive: true });
-await writeFile(output + "/index.html", html.replace(formAction, handler));
-await Promise.all([
-  "estilos.css",
-  "sitio.js",
-  "maelstrom-remolino.png",
-  "portada.jpg",
-  "domiciliaria.jpg",
-  "comercial.jpg",
-  "industrial.jpg",
-  "nosotros.jpg"
-].map(file => copyFile(file, output + "/" + file)));
-
-
+for (const [file, html] of await renderPages({ forGithub: true })) {
+  const destination = join(output, file);
+  await mkdir(dirname(destination), { recursive: true });
+  await writeFile(destination, html);
+}
+await Promise.all(publicAssets.map(file => copyFile(file, join(output, file))));

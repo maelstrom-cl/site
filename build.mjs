@@ -1,16 +1,20 @@
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
+import { publicAssets, renderPages } from "./render.mjs";
 
-const sources = [
-  ["/", "index.html", "text/html; charset=utf-8"],
-  ["/estilos.css", "estilos.css", "text/css; charset=utf-8"],
-  ["/sitio.js", "sitio.js", "text/javascript; charset=utf-8"],
-  ["/maelstrom-remolino.png", "maelstrom-remolino.png", "image/png"],
-  ...["portada", "domiciliaria", "comercial", "industrial", "nosotros"].map(name =>
-    ["/" + name + ".jpg", name + ".jpg", "image/jpeg"])
-];
-const assets = await Promise.all(sources.map(async ([route, file, type]) =>
-  [route, { type, data: (await readFile(file)).toString("base64") }]
+const types = {
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  jpg: "image/jpeg",
+  png: "image/png",
+  svg: "image/svg+xml"
+};
+const assets = await Promise.all(publicAssets.map(async file =>
+  ["/" + file, { type: types[file.split(".").pop()], data: (await readFile(file)).toString("base64") }]
 ));
+for (const [file, html] of await renderPages()) {
+  const route = "/" + file.replace(/index\.html$/, "");
+  assets.push([route, { type: "text/html; charset=utf-8", data: Buffer.from(html).toString("base64") }]);
+}
 await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await copyFile(".openai/hosting.json", "dist/.openai/hosting.json");

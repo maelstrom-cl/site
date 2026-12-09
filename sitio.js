@@ -1,3 +1,8 @@
+const oldGasAnchors = new Set(["#instalaciones", "#servicios", "#proyectos"]);
+if (document.body.classList.contains("page-inicio") && oldGasAnchors.has(location.hash)) {
+  location.replace(new URL("gas/" + location.hash, location.href));
+}
+
 const menu = document.querySelector(".menu");
 const nav = document.querySelector("#nav");
 

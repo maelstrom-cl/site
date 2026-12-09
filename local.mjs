@@ -8,6 +8,10 @@ const db = new DatabaseSync("solicitudes-local.sqlite");
 if (!db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'solicitudes'").get()) {
   db.exec(await readFile("drizzle/0000_solicitudes.sql", "utf8"));
 }
+const columns = db.prepare("PRAGMA table_info(solicitudes)").all();
+if (!columns.some(column => column.name === "especialidad")) {
+  db.exec(await readFile("drizzle/0001_especialidad_solicitud.sql", "utf8"));
+}
 const env = {
   DB: { prepare: sql => ({ bind: (...args) => ({ run: () => db.prepare(sql).run(...args) }) }) },
   CONTACTO_EMAIL: process.env.CONTACTO_EMAIL,
