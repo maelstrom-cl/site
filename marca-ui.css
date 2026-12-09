@@ -116,7 +116,6 @@ body {
 .specialty-card > div { padding: 16px 14px; }
 .specialty-card h3 { font-size: clamp(1.3rem, 2.3vw, 2rem); margin-bottom: 13px; }
 .about-general { padding: clamp(24px, 5vw, 58px); margin-bottom: 36px; }
-.about-general .about p { color: var(--muted); font-size: 1.08rem; }
 
 .sector-grid, .service-grid { margin-top: 27px; }
 .sector.home { --sector-photo: url("domiciliaria.jpg"); }

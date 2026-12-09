@@ -55,7 +55,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=ingenieria">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=contraste-portada">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const specialty = area === "inicio"
       ? '<label>Especialidad *<select name="especialidad" required><option value="">Selecciona un área</option><option value="gas">Gas</option><option value="hidraulica">Agua potable</option></select></label>'
