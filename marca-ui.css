@@ -141,7 +141,7 @@ body {
   border: 1px solid #fff;
   border-radius: 24px;
   background-color: #172b42;
-  background-image: linear-gradient(90deg, #12283eea, #12283e83 48%, #12283edb), url("nosotros.jpg");
+  background-image: linear-gradient(90deg, #12283eea, #12283e83 48%, #12283edb), url("reunion-equipo.jpg");
   box-shadow: var(--surface-shadow);
 }
 #nosotros.dark .wrap { width: calc(100% - clamp(32px, 8vw, 112px)); }
