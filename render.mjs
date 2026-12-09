@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const publicSite = "https://maelstrom-ingenieria-gas.handresh.chatgpt.site";
 export const publicAssets = [
-  "estilos.css", "marca-ui.css", "sitio.js", "maelstrom-ingenieria.svg",
+  "estilos.css", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
   "maelstrom-remolino.png", "portada.jpg", "domiciliaria.jpg", "comercial.jpg", "industrial.jpg", "nosotros.jpg",
   "portada-general.jpg", "portada-agua.jpg", "agua-domicilio.jpg", "agua-comercial.jpg", "agua-industrial.jpg"
 ];
@@ -38,13 +38,19 @@ export async function renderPages({ forGithub = false } = {}) {
     const logo = `<img src="${resource("maelstrom-ingenieria.svg")}" width="296" height="51" alt="MAELSTROM Ingeniería y Construcción">`;
     const header = `<header class="header"><div class="wrap nav-wrap">
   <a class="brand" href="${homeHref}" aria-label="MAELSTROM Ingeniería, inicio">${logo}</a>
+  <div class="header-tools">
   <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú">☰</button>
   <nav id="nav" aria-label="Principal">
     ${nav("inicio", "Inicio", homeHref)}
     ${nav("gas", "Gas", resource("gas/"))}
     ${nav("hidraulica", "Agua potable", resource("hidraulica/"))}
-    <a class="button primary nav-cta" href="#contacto">Solicitar cotización</a>
+    ${area === "inicio" ? "" : '<a class="button primary nav-cta" href="#contacto">Solicitar cotización</a>'}
   </nav>
+  <button class="theme-toggle" type="button" aria-label="Tema oscuro" aria-pressed="false" title="Cambiar a tema oscuro" hidden>
+    <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15A8.4 8.4 0 0 1 9 3.8 8.5 8.5 0 1 0 20.2 15Z"/></svg>
+    <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+  </button>
+  </div>
 </div></header>`;
     const footer = `<footer class="dark"><div class="wrap footer">
   <a class="brand footer-brand" href="${homeHref}" aria-label="MAELSTROM Ingeniería, inicio">${logo}</a>
@@ -55,7 +61,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=cotizar-por-especialidad">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=cotizar-por-especialidad"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = area === "inicio" ? "" : renderContact(area);
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
