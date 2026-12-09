@@ -6,7 +6,8 @@ const types = {
   js: "text/javascript; charset=utf-8",
   jpg: "image/jpeg",
   png: "image/png",
-  svg: "image/svg+xml"
+  svg: "image/svg+xml",
+  pdf: "application/pdf"
 };
 const assets = await Promise.all(publicAssets.map(async file =>
   ["/" + file, { type: types[file.split(".").pop()], data: (await readFile(file)).toString("base64") }]

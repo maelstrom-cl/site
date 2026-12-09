@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const publicSite = "https://maelstrom-ingenieria-gas.handresh.chatgpt.site";
 export const publicAssets = [
-  "estilos.css", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
+  "programa-integridad-maelstrom.pdf", "estilos.css", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
   "maelstrom-remolino.png", "portada.jpg", "domiciliaria.jpg", "comercial.jpg", "industrial.jpg", "nosotros.jpg",
   "portada-general.jpg", "portada-agua.jpg", "integridad-equipo.jpg", "agua-domicilio.jpg", "agua-comercial.jpg", "agua-industrial.jpg"
 ];
