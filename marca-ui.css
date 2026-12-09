@@ -206,3 +206,34 @@ footer.dark { background: #dbe8f4; border-top: 1px solid #fbfdff; }
 }
 
 
+
+.hero-integridad {
+  --hero-photo: url("nosotros.jpg");
+  min-height: clamp(380px, 35vw, 480px);
+}
+.integrity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 26px);
+  margin-top: clamp(16px, 2vw, 26px);
+}
+.integrity-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+  padding: clamp(20px, 3vw, 42px);
+}
+.integrity-card h2 { font-size: clamp(1.55rem, 3vw, 2.55rem); margin-bottom: 14px; }
+.integrity-card p, .integrity-card li { color: var(--muted); }
+.integrity-card ul { padding-left: 21px; }
+.integrity-card li + li { margin-top: 8px; }
+.integrity-card .button { margin-top: 20px; max-width: 100%; overflow-wrap: anywhere; }
+.integrity-channel { padding-top: 0; }
+@media (max-width: 760px) {
+  .integrity-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 610px) {
+  .hero-integridad { min-height: 0; }
+}
+

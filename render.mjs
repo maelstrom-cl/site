@@ -11,23 +11,26 @@ export const publicAssets = [
 const descriptions = {
   inicio: "Instalaciones de gas y agua potable para viviendas, comercios e industrias.",
   gas: "Diseño, ejecución y normalización de instalaciones de gas. Ingeniería y tramitación SEC.",
-  hidraulica: "Diseño, ejecución y revisión de redes de agua potable para viviendas, comercios e industrias."
+  hidraulica: "Diseño, ejecución y revisión de redes de agua potable para viviendas, comercios e industrias.",
+  integridad: "Programa de Integridad y Ética Empresarial y canal de denuncias de MAELSTROM."
 };
 const titles = {
   inicio: "MAELSTROM Ingeniería | Gas y agua potable",
   gas: "Instalaciones de gas | MAELSTROM Ingeniería",
-  hidraulica: "Instalaciones de agua potable | MAELSTROM Ingeniería"
+  hidraulica: "Instalaciones de agua potable | MAELSTROM Ingeniería",
+  integridad: "Integridad y Ética Empresarial | MAELSTROM Ingeniería"
 };
 
 export async function renderPages({ forGithub = false } = {}) {
-  const [base, home, water] = await Promise.all(["index.html", "home.html", "agua.html"].map(file => readFile(file, "utf8")));
+  const [base, home, water, integrity] = await Promise.all(["index.html", "home.html", "agua.html", "integridad.html"].map(file => readFile(file, "utf8")));
   const shell = base.match(/([\s\S]*?<\/head>)[\s\S]*?(<svg class="sprite"[\s\S]*)$/);
   const gas = base.match(/<main id="inicio">([\s\S]*?)(<section id="contacto"[\s\S]*?)<\/main>/);
   assert.ok(shell && gas, "La plantilla principal no tiene las regiones esperadas.");
   return new Map([
     ["index.html", page("inicio", home)],
     ["gas/index.html", page("gas", gas[1].trim())],
-    ["hidraulica/index.html", page("hidraulica", water)]
+    ["hidraulica/index.html", page("hidraulica", water)],
+    ["integridad/index.html", page("integridad", integrity)]
   ]);
 
   function page(area, content) {
@@ -35,6 +38,7 @@ export async function renderPages({ forGithub = false } = {}) {
     const homeHref = prefix || "./";
     const resource = name => prefix + name;
     const nav = (key, label, href) => `<a href="${href}"${area === key ? ' aria-current="page"' : ""}>${label}</a>`;
+    const specialtyPage = area === "gas" || area === "hidraulica";
     const logo = `<img src="${resource("maelstrom-ingenieria.svg")}" width="296" height="51" alt="MAELSTROM Ingeniería y Construcción">`;
     const header = `<header class="header"><div class="wrap nav-wrap">
   <a class="brand" href="${homeHref}" aria-label="MAELSTROM Ingeniería, inicio">${logo}</a>
@@ -44,7 +48,8 @@ export async function renderPages({ forGithub = false } = {}) {
     ${nav("inicio", "Inicio", homeHref)}
     ${nav("gas", "Gas", resource("gas/"))}
     ${nav("hidraulica", "Agua potable", resource("hidraulica/"))}
-    ${area === "inicio" ? "" : '<a class="button primary nav-cta" href="#contacto">Solicitar cotización</a>'}
+    ${nav("integridad", "Integridad", resource("integridad/"))}
+    ${!specialtyPage ? "" : '<a class="button primary nav-cta" href="#contacto">Solicitar cotización</a>'}
   </nav>
   <button class="theme-toggle" type="button" aria-label="Tema oscuro" aria-pressed="false" title="Cambiar a tema oscuro" hidden>
     <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15A8.4 8.4 0 0 1 9 3.8 8.5 8.5 0 1 0 20.2 15Z"/></svg>
@@ -69,16 +74,16 @@ export async function renderPages({ forGithub = false } = {}) {
       </li>
     </ul>
   </address>
-  <nav aria-label="Enlaces del sitio"><a href="${resource("gas/")}">Gas</a><a href="${resource("hidraulica/")}">Agua potable</a><a href="#contacto">Contacto</a></nav>
+  <nav aria-label="Enlaces del sitio"><a href="${resource("gas/")}">Gas</a><a href="${resource("hidraulica/")}">Agua potable</a><a href="${resource("integridad/")}">Integridad</a><a href="${area === "integridad" ? homeHref + "#contacto" : "#contacto"}">Contacto</a></nav>
 </div></footer>`;
     const head = shell[1]
       .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${descriptions[area]}">`)
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=pie-movil"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=integridad"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
-    const contact = area === "inicio" ? "" : renderContact(area);
+    const contact = specialtyPage ? renderContact(area) : "";
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
     return `${head}\n<body class="page-${area}">
 <a class="skip" href="#inicio">Ir al contenido</a>

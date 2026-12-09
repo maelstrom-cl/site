@@ -90,7 +90,7 @@ export default {
     if (path === "/api/contacto") {
       return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null }, 200, request.headers.get("Origin"));
     }
-    if (path === "/gas" || path === "/hidraulica") {
+    if (path === "/gas" || path === "/hidraulica" || path === "/integridad") {
       const canonical = new URL(request.url);
       canonical.pathname += "/";
       return Response.redirect(canonical, 308);
