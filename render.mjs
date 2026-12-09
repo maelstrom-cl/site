@@ -76,7 +76,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#eef4fa">')
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("maelstrom-remolino.png")}" type="image/png"`)
-      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=pie-fila"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
+      .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=1"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=pie-movil"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = area === "inicio" ? "" : renderContact(area);
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);

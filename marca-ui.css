@@ -163,8 +163,7 @@ footer.dark { background: #dbe8f4; border-top: 1px solid #fbfdff; }
 
 @media (max-width: 610px) {
   .footer-contact { width: 100%; }
-  .footer-contact ul { grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr) minmax(0, 1fr); }
-  .footer-contact li { flex-direction: column; gap: 5px; }
+  .footer-contact ul { grid-template-columns: 1fr; gap: 12px; }
 }
 
 @media (max-width: 900px) {
