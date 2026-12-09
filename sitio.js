@@ -98,7 +98,7 @@ if (form) {
     }
   });
 
-  fetch("/api/contacto", { headers: { Accept: "application/json" } })
+  fetch(new URL("contacto", form.action), { headers: { Accept: "application/json" } })
     .then(response => response.ok ? response.json() : {})
     .then(({ email, telefono }) => {
       const contact = document.querySelector("#direct-contact");

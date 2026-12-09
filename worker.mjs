@@ -2,19 +2,24 @@ const tipos = new Set(["Domiciliaria", "Comercial", "Industrial", "Por definir"]
 const servicios = new Set(["Instalación nueva", "Planimetría", "Revisión técnica", "Modificación",
   "Memoria de cálculo", "Corrección de observaciones", "Tramitación SEC", "Consulta por proyectos", "Otros"]);
 
+const githubPagesOrigin = "https://maelstrom-cl.github.io";
+
 const securityHeaders = {
   "Content-Security-Policy": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin"
 };
 
-function json(data, status = 200) {
-  return Response.json(data, { status, headers: { ...securityHeaders, "Cache-Control": "no-store" } });
+function json(data, status = 200, origin) {
+  const headers = { ...securityHeaders, "Cache-Control": "no-store", Vary: "Origin" };
+  if (origin === githubPagesOrigin) headers["Access-Control-Allow-Origin"] = githubPagesOrigin;
+  return Response.json(data, { status, headers });
 }
 
 async function solicitud(request, env) {
-  const fail = (error, status = 400) => json({ error }, status);
-  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+  const origin = request.headers.get("Origin");
+  const fail = (error, status = 400) => json({ error }, status, origin);
+  if (origin !== new URL(request.url).origin && origin !== githubPagesOrigin) {
     return fail("Abre el formulario desde nuestro sitio.", 403);
   }
   if (!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded")) {
@@ -70,7 +75,7 @@ async function solicitud(request, env) {
     return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><title>Solicitud recibida</title><h1>Solicitud recibida</h1><p>Folio ' + folio + '</p><a href="/#contacto">Volver al sitio</a></html>',
       { status: 201, headers: { ...securityHeaders, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
-  return json({ folio }, 201);
+  return json({ folio }, 201, origin);
 }
 
 export default {
@@ -81,7 +86,7 @@ export default {
       return json({ error: "Método no permitido." }, 405);
     }
     if (path === "/api/contacto") {
-      return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null });
+      return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null }, 200, request.headers.get("Origin"));
     }
     const asset = assets.get(path === "/index.html" ? "/" : path);
     if (!asset) return json({ error: "Página no encontrada." }, 404);

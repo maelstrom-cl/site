@@ -2,17 +2,13 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 const output = "dist/pages";
-const form = /<form id="solicitud"(?=\s|>)[\s\S]*?<\/form>/;
-const contact = `<div class="form">
-      <h3>Solicitar cotización</h3>
-      <p class="form-note">Completa y envía tu solicitud en el sitio de MAELSTROM.</p>
-      <a class="button primary" href="https://maelstrom-ingenieria-gas.handresh.chatgpt.site/#contacto">Abrir formulario de cotización</a>
-    </div>`;
+const formAction = 'action="/api/solicitudes"';
+const handler = 'action="https://maelstrom-ingenieria-gas.handresh.chatgpt.site/api/solicitudes"';
 
 const html = await readFile("index.html", "utf8");
-assert.ok(form.test(html), "No se encontró el formulario original.");
+assert.equal(html.split(formAction).length, 2, "No se encontró la acción del formulario original.");
 await mkdir(output, { recursive: true });
-await writeFile(output + "/index.html", html.replace(form, contact));
+await writeFile(output + "/index.html", html.replace(formAction, handler));
 await Promise.all([
   "estilos.css",
   "sitio.js",
