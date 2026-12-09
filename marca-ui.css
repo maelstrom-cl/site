@@ -208,7 +208,7 @@ footer.dark { background: #dbe8f4; border-top: 1px solid #fbfdff; }
 
 
 .hero-integridad {
-  --hero-photo: url("portada-integridad.jpg");
+  --hero-photo: url("integridad-equipo.jpg");
   --photo-focus: 72% 46%;
   min-height: clamp(380px, 35vw, 480px);
 }
