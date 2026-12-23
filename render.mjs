@@ -82,7 +82,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("favicon-maelstrom-light.svg")}" type="image/svg+xml" sizes="any"`)
       .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=3"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=reunion-equipo"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
-      .replace("</head>", `<link rel="stylesheet" href="${resource("chat.css")}"><script src="${resource("chat.js")}?v=helium" type="module"></script>\n</head>`)
+      .replace("</head>", `<link rel="stylesheet" href="${resource("chat.css")}"><script src="${resource("chat.js")}?v=contexto-10" type="module"></script>\n</head>`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = specialtyPage ? renderContact(area) : "";
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
@@ -109,7 +109,7 @@ ${footer}
       <button type="submit" class="ma-chat-send">Enviar</button>
       <label class="ma-chat-age"><input type="checkbox" name="adult" required> Tengo 18 años o más y estoy en Chile</label>
     </form>
-    <p class="ma-chat-notice">Gemini procesa tus preguntas. No ingreses datos personales ni confidenciales. <a href="https://ai.google.dev/gemini-api/terms">Uso de datos de Google</a>. <a href="mailto:contacto@mstm.cl">Contactar al equipo</a></p>
+    <p class="ma-chat-notice">Gemini procesa tus preguntas y el contexto reciente de la conversación. No ingreses datos personales ni confidenciales. <a href="https://ai.google.dev/gemini-api/terms">Uso de datos de Google</a>. <a href="mailto:contacto@mstm.cl">Contactar al equipo</a></p>
   </section>
   <button type="button" class="ma-chat-toggle" aria-expanded="false" aria-controls="ma-chat-panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H5l1.5-3A8 8 0 1 1 20 11Z"/></svg>

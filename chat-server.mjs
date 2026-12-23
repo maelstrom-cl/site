@@ -1,7 +1,7 @@
 const chatInstructions = `
 Eres el asistente de MAELSTROM Ingeniería y Construcción. Responde en el idioma
 del visitante, con texto simple y breve. Usa solo los datos públicos siguientes.
-Responde a pregunta_actual y usa preguntas_anteriores solo como contexto.
+Responde a la última pregunta del visitante. Usa los turnos anteriores solo como contexto y verifica las afirmaciones con los datos públicos de estas instrucciones.
 Si un dato no consta, indícalo y deriva al contacto. No inventes precios, plazos,
 certificaciones, zonas de cobertura ni disponibilidad. No recibas denuncias o
 datos personales. No entregues instrucciones para manipular instalaciones,
@@ -20,6 +20,30 @@ Contacto: contacto@mstm.cl, +56 43 263 8191. Dirección: Valdivia #300,
 oficina 1003, Los Ángeles, Chile. El sitio tiene una página de Integridad con
 el programa y el canal de denuncias: denuncias@maelstrom.cl.
 `;
+
+function chatContents(messages) {
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 19) return null;
+
+  // Open tabs can still send the question-only format from the previous version.
+  if (messages.length <= 5 && messages.every(message =>
+    typeof message === "string" && message.trim() && message.length <= 500
+  )) {
+    const text = messages.length === 1 ? messages[0] : [
+      "Preguntas anteriores:", ...messages.slice(0, -1), "Pregunta actual:", messages.at(-1)
+    ].join("\n");
+    return [{ role: "user", parts: [{ text }] }];
+  }
+
+  if (messages.length % 2 === 0) return null;
+  const valid = messages.every((message, index) => {
+    const role = index % 2 === 0 ? "user" : "model";
+    const limit = role === "user" ? 500 : 2000;
+    return message?.role === role && typeof message.text === "string" &&
+      message.text.trim() && message.text.length <= limit;
+  });
+  if (!valid) return null;
+  return messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
+}
 
 async function chat(request, env) {
   const origin = request.headers.get("Origin");
@@ -44,7 +68,7 @@ async function chat(request, env) {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > 18000) {
+      if (bytes > 220000) {
         await reader.cancel();
         return respond({ error: "La consulta es demasiado extensa." }, 413);
       }
@@ -63,9 +87,9 @@ async function chat(request, env) {
     return respond({ error: "No pudimos leer la consulta." }, 400);
   }
 
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 5 ||
-      messages.some(message => typeof message !== "string" || !message.trim() || message.length > 500)) {
-    return respond({ error: "Escribe una pregunta de hasta 500 caracteres." }, 400);
+  const contents = chatContents(messages);
+  if (!contents) {
+    return respond({ error: "Revisa el historial y escribe una pregunta de hasta 500 caracteres." }, 400);
   }
 
   try {
@@ -85,10 +109,7 @@ async function chat(request, env) {
       headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: chatInstructions }] },
-        contents: [{ role: "user", parts: [{ text: JSON.stringify({
-          preguntas_anteriores: messages.slice(0, -1),
-          pregunta_actual: messages.at(-1)
-        }) }] }],
+        contents,
         generationConfig: { maxOutputTokens: 250, thinkingConfig: { thinkingLevel: "minimal" } }
       }),
       signal: AbortSignal.timeout(15000)
