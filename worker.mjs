@@ -83,6 +83,7 @@ async function solicitud(request, env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/api/chat" && request.method === "POST") return chat(request, env);
     if (path === "/api/solicitudes" && request.method === "POST") return solicitud(request, env);
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "Método no permitido." }, 405);

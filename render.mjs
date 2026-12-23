@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const publicSite = "https://maelstrom-ingenieria-gas.handresh.chatgpt.site";
 export const publicAssets = [
-  "programa-integridad-maelstrom.pdf", "estilos.css", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
+  "programa-integridad-maelstrom.pdf", "estilos.css", "chat.css", "chat.js", "marca-ui.css", "tema.css", "tema.js", "sitio.js", "maelstrom-ingenieria.svg",
   "favicon-maelstrom.svg", "favicon-maelstrom-light.svg", "favicon-maelstrom-dark.svg", "portada.jpg", "domiciliaria.jpg", "comercial.jpg", "industrial.jpg", "nosotros.jpg", "reunion-equipo.jpg",
   "portada-general.jpg", "portada-agua.jpg", "integridad-equipo.jpg", "agua-domicilio.jpg", "agua-comercial.jpg", "agua-industrial.jpg"
 ];
@@ -82,6 +82,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/<title>.*?<\/title>/, `<title>${titles[area]}</title>`)
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("favicon-maelstrom-light.svg")}" type="image/svg+xml" sizes="any"`)
       .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=3"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=reunion-equipo"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
+      .replace("</head>", `<link rel="stylesheet" href="${resource("chat.css")}"><script src="${resource("chat.js")}?v=helium" type="module"></script>\n</head>`)
       .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=ingenieria"`);
     const contact = specialtyPage ? renderContact(area) : "";
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
@@ -93,6 +94,28 @@ ${images}
 ${contact}
 </main>
 ${footer}
+<div id="ma-chat" hidden>
+  <section class="ma-chat-panel" id="ma-chat-panel" aria-labelledby="ma-chat-title" hidden>
+    <div class="ma-chat-header">
+      <h2 id="ma-chat-title">Asistente MAELSTROM</h2>
+      <button type="button" class="ma-chat-close" aria-label="Cerrar chat">×</button>
+    </div>
+    <div class="ma-chat-log" role="log" aria-label="Conversación" tabindex="0">
+      <p><strong>Asistente</strong>Hola. ¿En qué puedo ayudarte con los servicios de MAELSTROM?</p>
+    </div>
+    <form action="${forGithub ? publicSite : ""}/api/chat" method="post">
+      <label class="sr-only" for="ma-chat-question">Tu pregunta</label>
+      <input id="ma-chat-question" name="question" maxlength="500" required placeholder="Escribe tu pregunta">
+      <button type="submit" class="ma-chat-send">Enviar</button>
+      <label class="ma-chat-age"><input type="checkbox" name="adult" required> Tengo 18 años o más y estoy en Chile</label>
+    </form>
+    <p class="ma-chat-notice">Gemini procesa tus preguntas. No ingreses datos personales ni confidenciales. <a href="https://ai.google.dev/gemini-api/terms">Uso de datos de Google</a>. <a href="mailto:contacto@mstm.cl">Contactar al equipo</a></p>
+  </section>
+  <button type="button" class="ma-chat-toggle" aria-expanded="false" aria-controls="ma-chat-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H5l1.5-3A8 8 0 1 1 20 11Z"/></svg>
+    Chat
+  </button>
+</div>
 ${shell[2]}`;
   }
 

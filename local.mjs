@@ -12,7 +12,9 @@ const columns = db.prepare("PRAGMA table_info(solicitudes)").all();
 if (!columns.some(column => column.name === "especialidad")) {
   db.exec(await readFile("drizzle/0001_especialidad_solicitud.sql", "utf8"));
 }
+db.exec(await readFile("drizzle/0002_chat_usage.sql", "utf8"));
 const env = {
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   DB: { prepare: sql => ({ bind: (...args) => ({ run: () => db.prepare(sql).run(...args) }) }) },
   CONTACTO_EMAIL: process.env.CONTACTO_EMAIL,
   CONTACTO_TELEFONO: process.env.CONTACTO_TELEFONO

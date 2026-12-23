@@ -20,4 +20,5 @@ await mkdir("dist/server", { recursive: true });
 await mkdir("dist/.openai", { recursive: true });
 await copyFile(".openai/hosting.json", "dist/.openai/hosting.json");
 const worker = await readFile("worker.mjs", "utf8");
-await writeFile("dist/server/index.js", "const assets = new Map(" + JSON.stringify(assets) + ");\n" + worker);
+const chatServer = await readFile("chat-server.mjs", "utf8");
+await writeFile("dist/server/index.js", "const assets = new Map(" + JSON.stringify(assets) + ");\n" + chatServer + "\n" + worker);
