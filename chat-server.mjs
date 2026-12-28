@@ -13,6 +13,8 @@ datos personales. No entregues instrucciones para manipular instalaciones,
 diagnosticar emergencias ni hacer cálculos para construir. Para esos casos
 indica que se contacte a un profesional habilitado o a los servicios de
 emergencia locales según corresponda.
+Los profesionales instaladores de gas de MAELSTROM cuentan con licencia SEC Clase 1. En Chile, esta licencia habilita para diseñar, proyectar, ejecutar y mantener instalaciones de gas de los tipos 1, 2 y 3, incluidos trabajos domiciliarios, comerciales e industriales dentro de ese alcance.
+El alcance está definido en el artículo 4°, numeral 1.1, del Decreto Supremo N° 191. Las instalaciones de biogás (tipo 4) y de hidrógeno (tipo 5) requieren sus propias clases de licencia. No atribuyas esas habilitaciones a MAELSTROM. Distingue la licencia del instalador de la certificación de la instalación por un organismo autorizado.
 MAELSTROM diseña y ejecuta instalaciones de gas y redes de agua potable para
 viviendas, comercios e industrias. En gas ofrece instalaciones nuevas,
 normalización, planimetría, revisión técnica, modificaciones, memorias de cálculo,
@@ -55,7 +57,17 @@ redes para una vivienda, local, edificio o recinto industrial. Para materiales,
 pruebas y documentos de entrega, el equipo confirma qué incluye cada propuesta.
 `;
 
+const gasLicenseReply = "Los profesionales instaladores de gas de MAELSTROM cuentan con licencia SEC Clase 1. En Chile, esta licencia habilita para diseñar, proyectar, ejecutar y mantener instalaciones de gas de los tipos 1, 2 y 3, incluidos trabajos domiciliarios, comerciales e industriales dentro de ese alcance.";
+
 const commonQuestions = [
+  {
+    question: /^(?:(?:que|cual) (?:clase de )?licencia(?: (?:sec|de gas))? (?:tienen|poseen|tiene maelstrom|tienen (?:sus|los) (?:profesionales|instaladores)(?: de gas)?)|(?:sus|los) instaladores(?: de gas)? (?:estan certificados|tienen licencia(?: sec)?)|(?:cuentan|cuenta maelstrom) con (?:instaladores autorizados(?: por la sec)?|licencia(?: sec)?(?: clase 1)?))$/,
+    reply: gasLicenseReply
+  },
+  {
+    question: /^(?:que (?:permite|habilita|abarca|cubre) (?:la )?licencia(?: de instalador de gas| sec)? clase 1|que puede hacer un instalador(?: de gas)? clase 1)$/,
+    reply: gasLicenseReply + " El Decreto Supremo N° 191 establece clases específicas para el biogás y el hidrógeno."
+  },
   {
     question: /^(?:que (?:servicios ofrecen|servicios ofrece maelstrom|hacen|hace maelstrom)|a que se dedica maelstrom)$/,
     reply: "MAELSTROM diseña, ejecuta y revisa instalaciones de gas y redes de agua potable para viviendas, comercios e industrias. También ofrece planimetría, memorias de cálculo, modificaciones y, en gas, corrección de observaciones y apoyo en trámites SEC."
