@@ -93,6 +93,32 @@
   color: var(--assistant-message-text);
 }
 .ma-chat-log strong { display: block; font-size: .85rem; }
+
+.ma-chat-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  min-height: 1.35rem;
+  padding-inline: .1rem;
+}
+.ma-chat-typing > span {
+  width: .36rem;
+  height: .36rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .55;
+  animation: ma-chat-dot 1.15s ease-in-out infinite;
+}
+.ma-chat-typing > span:nth-child(2) { animation-delay: .13s; }
+.ma-chat-typing > span:nth-child(3) { animation-delay: .26s; }
+
+@keyframes ma-chat-dot {
+  0%, 65%, 100% { opacity: .5; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-.22rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ma-chat-typing > span { animation: none; opacity: .85; }
+}
 .ma-chat-panel form { flex-wrap: wrap; }
 .ma-chat-age { flex-basis: 100%; font-size: .8rem; }
 .ma-chat-panel input[name="question"] {

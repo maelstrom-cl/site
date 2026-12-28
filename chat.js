@@ -45,7 +45,22 @@ function plainReply(text) {
     .replace(/(^|[\s(])[*_](?=$)/gm, "$1");
 }
 
-function replyWriter(entry) {
+function showTypingIndicator(entry) {
+  const indicator = document.createElement("span");
+  indicator.className = "ma-chat-typing";
+  indicator.setAttribute("role", "img");
+  indicator.setAttribute("aria-label", "El asistente está escribiendo");
+  for (let index = 0; index < 3; index++) {
+    const dot = document.createElement("span");
+    dot.setAttribute("aria-hidden", "true");
+    indicator.append(dot);
+  }
+  entry.insertBefore(indicator, entry.lastChild);
+  log.scrollTop = log.scrollHeight;
+  return indicator;
+}
+
+function replyWriter(entry, indicator) {
   const node = entry.lastChild;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let target = [];
@@ -59,7 +74,12 @@ function replyWriter(entry) {
       ? remaining
       : Math.min(12, Math.max(2, Math.ceil(remaining / 25)));
     shown = Math.min(target.length, shown + step);
-    node.nodeValue = plainReply(target.slice(0, shown).join(""));
+    const visibleText = plainReply(target.slice(0, shown).join(""));
+    if (visibleText.trim() && indicator.parentNode) {
+      indicator.remove();
+      entry.setAttribute("aria-busy", "true");
+    }
+    node.nodeValue = visibleText;
     log.scrollTop = log.scrollHeight;
     if (shown === target.length) {
       clearInterval(timer);
@@ -121,9 +141,9 @@ form.addEventListener("submit", async event => {
   addMessage("visitor", question);
   field.value = "";
   send.disabled = true;
-  const pending = addMessage("assistant", "Preparando respuesta…");
-  pending.setAttribute("aria-busy", "true");
-  const writer = replyWriter(pending);
+  const pending = addMessage("assistant", "");
+  const indicator = showTypingIndicator(pending);
+  const writer = replyWriter(pending, indicator);
   try {
     const response = await fetch(form.action, {
       method: "POST",
@@ -147,12 +167,13 @@ form.addEventListener("submit", async event => {
       .slice(-maxPreviousMessages);
   } catch {
     await writer.finish();
-    if (pending.lastChild.nodeValue === "Preparando respuesta…") {
+    if (!pending.lastChild.nodeValue.trim()) {
       pending.lastChild.nodeValue = "No se pudo conectar. Puedes intentarlo de nuevo.";
     } else {
       pending.lastChild.nodeValue += "\nLa respuesta se interrumpió. Puedes volver a intentar.";
     }
   } finally {
+    indicator.remove();
     pending.removeAttribute("aria-busy");
     send.disabled = false;
   }
