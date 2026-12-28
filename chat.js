@@ -31,6 +31,44 @@ widget.addEventListener("keydown", event => {
   if (event.key === "Escape" && !panel.hidden) setOpen(false);
 });
 
+function replyWriter(entry) {
+  const node = entry.lastChild;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let target = [];
+  let shown = 0;
+  let timer;
+  let onDrained;
+
+  function writeNext() {
+    const remaining = target.length - shown;
+    const step = reducedMotion || document.hidden
+      ? remaining
+      : Math.min(12, Math.max(2, Math.ceil(remaining / 25)));
+    shown = Math.min(target.length, shown + step);
+    node.nodeValue = target.slice(0, shown).join("");
+    log.scrollTop = log.scrollHeight;
+    if (shown === target.length) {
+      clearInterval(timer);
+      timer = undefined;
+      onDrained?.();
+      onDrained = undefined;
+    }
+  }
+
+  return {
+    update(text) {
+      target = Array.from(text);
+      if (shown >= target.length || timer !== undefined) return;
+      writeNext();
+      if (shown < target.length) timer = setInterval(writeNext, 28);
+    },
+    finish() {
+      if (shown === target.length) return Promise.resolve();
+      return new Promise(resolve => { onDrained = resolve; });
+    }
+  };
+}
+
 async function readStream(response, onDelta) {
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -70,6 +108,8 @@ form.addEventListener("submit", async event => {
   field.value = "";
   send.disabled = true;
   const pending = addMessage("Asistente", "Preparando respuesta…");
+  pending.setAttribute("aria-busy", "true");
+  const writer = replyWriter(pending);
   try {
     const response = await fetch(form.action, {
       method: "POST",
@@ -78,10 +118,7 @@ form.addEventListener("submit", async event => {
     });
     let reply;
     if (response.ok && response.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
-      reply = await readStream(response, text => {
-        pending.lastChild.nodeValue = text;
-        log.scrollTop = log.scrollHeight;
-      });
+      reply = await readStream(response, writer.update);
     } else {
       const data = await response.json();
       if (!response.ok || !data.reply) {
@@ -89,17 +126,20 @@ form.addEventListener("submit", async event => {
         return;
       }
       reply = data.reply;
-      pending.lastChild.nodeValue = reply;
+      writer.update(reply);
     }
+    await writer.finish();
     history = [...messages, { role: "model", text: reply.slice(0, maxReplyContextLength) }]
       .slice(-maxPreviousMessages);
   } catch {
+    await writer.finish();
     if (pending.lastChild.nodeValue === "Preparando respuesta…") {
       pending.lastChild.nodeValue = "No se pudo conectar. Puedes escribirnos a contacto@mstm.cl.";
     } else {
       pending.lastChild.nodeValue += "\nLa respuesta se interrumpió. Puedes volver a intentar.";
     }
   } finally {
+    pending.removeAttribute("aria-busy");
     send.disabled = false;
   }
 });
