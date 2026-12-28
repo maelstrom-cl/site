@@ -31,6 +31,19 @@ widget.addEventListener("keydown", event => {
   if (event.key === "Escape" && !panel.hidden) setOpen(false);
 });
 
+function plainReply(text) {
+  return text
+    .replace(/^[ \t]{0,3}(?:`{3,}|~{3,}).*$/gm, "")
+    .replace(/^[ \t]{0,3}(?:#{1,6}(?:[ \t]+|$)|>[ \t]?)/gm, "")
+    .replace(/^[ \t]{0,3}[-+*][ \t]+/gm, "• ")
+    .replace(/^[ \t]{0,3}(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, "")
+    .replace(/\[([^\]\n]+)\]\([^\n)]*(?:\)|$)/gm, "$1")
+    .replace(/\[([^\]\n]*)\]?$/gm, "$1")
+    .replace(/\*{2,3}|_{2,3}|~~|`+/g, "")
+    .replace(/(^|[\s(])([*_])([^\s*_][^*_\n]*)(?:\2|$)/gm, "$1$3")
+    .replace(/(^|[\s(])[*_](?=$)/gm, "$1");
+}
+
 function replyWriter(entry) {
   const node = entry.lastChild;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -45,7 +58,7 @@ function replyWriter(entry) {
       ? remaining
       : Math.min(12, Math.max(2, Math.ceil(remaining / 25)));
     shown = Math.min(target.length, shown + step);
-    node.nodeValue = target.slice(0, shown).join("");
+    node.nodeValue = plainReply(target.slice(0, shown).join(""));
     log.scrollTop = log.scrollHeight;
     if (shown === target.length) {
       clearInterval(timer);
@@ -129,7 +142,7 @@ form.addEventListener("submit", async event => {
       writer.update(reply);
     }
     await writer.finish();
-    history = [...messages, { role: "model", text: reply.slice(0, maxReplyContextLength) }]
+    history = [...messages, { role: "model", text: plainReply(reply).trim().slice(0, maxReplyContextLength) }]
       .slice(-maxPreviousMessages);
   } catch {
     await writer.finish();
