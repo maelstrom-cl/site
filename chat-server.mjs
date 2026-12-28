@@ -45,9 +45,12 @@ function chatContents(messages) {
   return messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
 }
 
-async function requestGemini(apiKey, contents, stream) {
+const primaryModel = "gemini-helium";
+const backupModel = "gemini-3.5-flash-lite";
+
+async function requestGemini(apiKey, contents, stream, model, budget) {
   const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:" + method;
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":" + method;
   const options = {
     method: "POST",
     headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
@@ -58,8 +61,15 @@ async function requestGemini(apiKey, contents, stream) {
     })
   };
 
+  const send = () => fetch(url, {
+    ...options,
+    signal: AbortSignal.any([budget, AbortSignal.timeout(12000)])
+  });
+
+  if (model === backupModel) return send();
+
   try {
-    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
+    const response = await send();
     if (![500, 502, 503, 504].includes(response.status)) return response;
     console.warn("Gemini chat retry: HTTP", response.status);
     await response.body?.cancel();
@@ -69,7 +79,7 @@ async function requestGemini(apiKey, contents, stream) {
   }
 
   await new Promise(resolve => setTimeout(resolve, 500));
-  return fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
+  return send();
 }
 
 function streamReply(response, origin) {
@@ -173,9 +183,15 @@ async function chat(request, env) {
     }
 
     phase = "gemini";
-    const response = await requestGemini(env.GEMINI_API_KEY, contents, stream);
+    const budget = AbortSignal.timeout(26000);
+    let response = await requestGemini(env.GEMINI_API_KEY, contents, stream, primaryModel, budget);
     if (response.status === 429) {
-      return respond({ error: "Gemini alcanzó su cuota de uso. Puedes escribirnos por correo." }, 429);
+      console.info("Gemini chat: using backup model after Helium quota response");
+      await response.body?.cancel();
+      response = await requestGemini(env.GEMINI_API_KEY, contents, stream, backupModel, budget);
+    }
+    if (response.status === 429) {
+      return respond({ error: "Los modelos de Gemini alcanzaron su cuota de uso. Puedes escribirnos por correo." }, 429);
     }
     if (!response.ok) {
       console.warn("Gemini chat unavailable: HTTP", response.status);
