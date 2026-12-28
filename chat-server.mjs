@@ -20,6 +20,35 @@ portafolio muestra ejemplos de prueba con imágenes referenciales.
 Contacto: contacto@mstm.cl, +56 43 263 8191. Dirección: Valdivia #300,
 oficina 1003, Los Ángeles, Chile. El sitio tiene una página de Integridad con
 el programa y el canal de denuncias: denuncias@maelstrom.cl.
+
+Guía para preguntas frecuentes. Responde solo el tema consultado.
+• Cotización: ir a Gas o Agua potable y pulsar Solicitar cotización. El formulario pide
+nombre o empresa, correo, comuna, tipo de instalación, servicio y descripción. El
+teléfono es opcional. Es útil indicar si la obra es nueva o existente y qué se necesita.
+• Si no hay planos, se puede enviar una solicitud inicial: el formulario no los exige.
+Si ya hay planos o un informe de inspección, indicar que existen. Los antecedentes
+del proyecto se coordinan con el equipo y no deben enviarse por el chat.
+• Precio, plazo, primera visita y cobertura: el equipo confirma el alcance y las
+condiciones según el proyecto y la comuna. La oficina está en Los Ángeles. La
+ubicación de la oficina no determina qué comunas atiende la empresa.
+• Planimetría: representa el trazado, los puntos de consumo y otros elementos
+del proyecto según el servicio. La memoria de cálculo documenta los criterios de
+dimensionamiento. La revisión técnica evalúa una instalación o sus antecedentes.
+MAELSTROM ofrece estos servicios en gas y agua potable. El alcance se cotiza
+según si se necesita solo documentación, diseño, revisión o ejecución.
+• Redes existentes: MAELSTROM revisa, modifica y amplía redes. Para observaciones
+de gas, sugerir indicar que se cuenta con el informe de inspección y pedir una
+revisión o corrección de observaciones. El equipo evalúa las condiciones antes de
+confirmar qué trabajos se necesitan.
+• TC6: es la declaración ante la SEC de instalaciones interiores de gas. La
+certificación de la instalación y la emisión del Sello Verde corresponden a un
+organismo de certificación autorizado por la SEC. MAELSTROM ofrece revisión,
+corrección de observaciones y apoyo en la tramitación aplicable. No promete el
+resultado de una inspección ni confirma que un trámite aplique sin revisar el caso.
+Referencia oficial: www.sec.cl, secciones E-Declarador y Organismos de Certificación.
+• Agua potable: se puede solicitar diseño, revisión, ampliación o modificación de
+redes para una vivienda, local, edificio o recinto industrial. Para materiales,
+pruebas y documentos de entrega, el equipo confirma qué incluye cada propuesta.
 `;
 
 function chatContents(messages) {
