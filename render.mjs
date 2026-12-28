@@ -109,7 +109,7 @@ ${footer}
       <button type="submit" class="ma-chat-send">Enviar</button>
       <label class="ma-chat-age"><input type="checkbox" name="adult" required> Tengo 18 años o más y estoy en Chile</label>
     </form>
-    <p class="ma-chat-notice">Gemini procesa tus preguntas y el contexto reciente de la conversación. No ingreses datos personales ni confidenciales. <a href="https://ai.google.dev/gemini-api/terms">Uso de datos de Google</a>. <a href="mailto:contacto@mstm.cl">Contactar al equipo</a></p>
+    <p class="ma-chat-notice">No ingreses datos personales ni confidenciales. <a href="https://ai.google.dev/gemini-api/terms">Uso de datos de Google</a>. <a href="mailto:contacto@mstm.cl">Contactar al equipo</a></p>
   </section>
   <button type="button" class="ma-chat-toggle" aria-expanded="false" aria-controls="ma-chat-panel">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8H5l1.5-3A8 8 0 1 1 20 11Z"/></svg>
