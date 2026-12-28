@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { DatabaseSync } from "node:sqlite";
 import worker from "./dist/server/index.js";
 
@@ -30,8 +31,10 @@ createServer(async (incoming, outgoing) => {
     }
     const response = await worker.fetch(new Request(origin + incoming.url, options), env);
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
-    outgoing.end(Buffer.from(await response.arrayBuffer()));
+    if (response.body) await pipeline(Readable.fromWeb(response.body), outgoing);
+    else outgoing.end();
   } catch {
-    outgoing.writeHead(500).end("Error interno");
+    if (outgoing.headersSent) outgoing.destroy();
+    else outgoing.writeHead(500).end("Error interno");
   }
 }).listen(4173, "127.0.0.1", () => console.log(origin));

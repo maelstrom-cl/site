@@ -31,6 +31,35 @@ widget.addEventListener("keydown", event => {
   if (event.key === "Escape" && !panel.hidden) setOpen(false);
 });
 
+async function readStream(response, onDelta) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let reply = "";
+  let complete = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.delta) {
+          reply += event.delta;
+          onDelta(reply);
+        }
+        if (event.done) complete = true;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (!complete || !reply.trim()) throw new Error("Respuesta incompleta");
+  return reply;
+}
+
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const question = field.value.trim();
@@ -44,21 +73,32 @@ form.addEventListener("submit", async event => {
   try {
     const response = await fetch(form.action, {
       method: "POST",
-      body: new URLSearchParams({ messages: JSON.stringify(messages), adult, country: adult ? "CL" : "" }),
+      body: new URLSearchParams({ messages: JSON.stringify(messages), adult, country: adult ? "CL" : "", stream: "yes" }),
       signal: AbortSignal.timeout(30000)
     });
-    const data = await response.json();
-    pending.remove();
-    if (response.ok && data.reply) {
-      history = [...messages, { role: "model", text: data.reply.slice(0, maxReplyContextLength) }]
-        .slice(-maxPreviousMessages);
-      addMessage("Asistente", data.reply);
+    let reply;
+    if (response.ok && response.headers.get("Content-Type")?.startsWith("application/x-ndjson")) {
+      reply = await readStream(response, text => {
+        pending.lastChild.nodeValue = text;
+        log.scrollTop = log.scrollHeight;
+      });
     } else {
-      addMessage("Asistente", data.error || "Puedes escribirnos a contacto@mstm.cl.");
+      const data = await response.json();
+      if (!response.ok || !data.reply) {
+        pending.lastChild.nodeValue = data.error || "Puedes escribirnos a contacto@mstm.cl.";
+        return;
+      }
+      reply = data.reply;
+      pending.lastChild.nodeValue = reply;
     }
+    history = [...messages, { role: "model", text: reply.slice(0, maxReplyContextLength) }]
+      .slice(-maxPreviousMessages);
   } catch {
-    pending.remove();
-    addMessage("Asistente", "No se pudo conectar. Puedes escribirnos a contacto@mstm.cl.");
+    if (pending.lastChild.nodeValue === "Preparando respuesta…") {
+      pending.lastChild.nodeValue = "No se pudo conectar. Puedes escribirnos a contacto@mstm.cl.";
+    } else {
+      pending.lastChild.nodeValue += "\nLa respuesta se interrumpió. Puedes volver a intentar.";
+    }
   } finally {
     send.disabled = false;
   }

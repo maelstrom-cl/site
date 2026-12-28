@@ -45,8 +45,9 @@ function chatContents(messages) {
   return messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
 }
 
-async function requestGemini(apiKey, contents) {
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent";
+async function requestGemini(apiKey, contents, stream) {
+  const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:" + method;
   const options = {
     method: "POST",
     headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
@@ -71,6 +72,44 @@ async function requestGemini(apiKey, contents) {
   return fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
 }
 
+function streamReply(response, origin) {
+  let buffer = "";
+  let finished = false;
+  let hasText = false;
+  const encoder = new TextEncoder();
+
+  function emitEvent(event, controller) {
+    const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
+      .map(line => line.slice(5).trimStart()).join("\n");
+    if (!data) return;
+    const result = JSON.parse(data);
+    const candidate = result.candidates?.[0];
+    if (candidate?.finishReason === "STOP" || candidate?.finishReason === "MAX_TOKENS") finished = true;
+    for (const part of candidate?.content?.parts ?? []) {
+      if (part.thought || typeof part.text !== "string" || !part.text) continue;
+      hasText ||= Boolean(part.text.trim());
+      controller.enqueue(encoder.encode(JSON.stringify({ delta: part.text }) + "\n"));
+    }
+  }
+
+  const events = new TransformStream({
+    transform(chunk, controller) {
+      buffer += chunk;
+      const frames = buffer.split(/\r?\n\r?\n/);
+      buffer = frames.pop();
+      for (const frame of frames) emitEvent(frame, controller);
+    },
+    flush(controller) {
+      if (buffer.trim()) emitEvent(buffer, controller);
+      if (finished && hasText) controller.enqueue(encoder.encode('{"done":true}\n'));
+    }
+  });
+
+  return new Response(response.body.pipeThrough(new TextDecoderStream()).pipeThrough(events), {
+    headers: { ...apiHeaders(origin), "Content-Type": "application/x-ndjson; charset=utf-8" }
+  });
+}
+
 async function chat(request, env) {
   const origin = request.headers.get("Origin");
   const respond = (data, status) => json(data, status, origin);
@@ -89,6 +128,7 @@ async function chat(request, env) {
   let body = "";
   let bytes = 0;
   let messages;
+  let stream;
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -109,6 +149,7 @@ async function chat(request, env) {
       return respond({ error: "El chat de IA está disponible en Chile." }, 403);
     }
     messages = JSON.parse(fields.get("messages"));
+    stream = fields.get("stream") === "yes";
   } catch {
     return respond({ error: "No pudimos leer la consulta." }, 400);
   }
@@ -132,7 +173,7 @@ async function chat(request, env) {
     }
 
     phase = "gemini";
-    const response = await requestGemini(env.GEMINI_API_KEY, contents);
+    const response = await requestGemini(env.GEMINI_API_KEY, contents, stream);
     if (response.status === 429) {
       return respond({ error: "Gemini alcanzó su cuota de uso. Puedes escribirnos por correo." }, 429);
     }
@@ -140,6 +181,7 @@ async function chat(request, env) {
       console.warn("Gemini chat unavailable: HTTP", response.status);
       return respond({ error: "El asistente no está disponible en este momento." }, 503);
     }
+    if (stream && response.body) return streamReply(response, origin);
     const result = await response.json();
     const reply = result.candidates?.[0]?.content?.parts
       ?.filter(part => !part.thought && typeof part.text === "string")

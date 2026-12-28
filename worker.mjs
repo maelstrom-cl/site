@@ -11,10 +11,14 @@ const securityHeaders = {
   "Referrer-Policy": "strict-origin-when-cross-origin"
 };
 
-function json(data, status = 200, origin) {
+function apiHeaders(origin) {
   const headers = { ...securityHeaders, "Cache-Control": "no-store", Vary: "Origin" };
   if (origin === githubPagesOrigin) headers["Access-Control-Allow-Origin"] = githubPagesOrigin;
-  return Response.json(data, { status, headers });
+  return headers;
+}
+
+function json(data, status = 200, origin) {
+  return Response.json(data, { status, headers: apiHeaders(origin) });
 }
 
 async function solicitud(request, env) {
