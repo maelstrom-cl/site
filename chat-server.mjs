@@ -51,6 +51,43 @@ redes para una vivienda, local, edificio o recinto industrial. Para materiales,
 pruebas y documentos de entrega, el equipo confirma qué incluye cada propuesta.
 `;
 
+const commonQuestions = [
+  {
+    question: /^(?:que (?:servicios ofrecen|servicios ofrece maelstrom|hacen|hace maelstrom)|a que se dedica maelstrom)$/,
+    reply: "MAELSTROM diseña, ejecuta y revisa instalaciones de gas y redes de agua potable para viviendas, comercios e industrias. También ofrece planimetría, memorias de cálculo, modificaciones y, en gas, corrección de observaciones y apoyo en trámites SEC."
+  },
+  {
+    question: /^(?:como (?:puedo |se )?cotizar|(?:como|donde) (?:puedo )?(?:pedir|pido|solicitar|solicito) (?:una )?cotizacion|donde (?:puedo )?cotiz(?:ar|o))(?: (?:gas|agua potable|una instalacion (?:de gas|de agua potable)))?$/,
+    reply: "Entra a la página de Gas o Agua potable y selecciona Solicitar cotización. Indica tu nombre o empresa, correo, comuna, tipo de instalación, servicio y una breve descripción. El teléfono es opcional."
+  },
+  {
+    question: /^(?:puedo (?:cotizar|pedir (?:una )?cotizacion|solicitar (?:una )?cotizacion)|se puede cotizar)(?: (?:gas|agua potable|una instalacion))? (?:sin (?:tener )?planos|si (?:todavia |aun )?no tengo planos)$/,
+    reply: "Sí. Puedes enviar una solicitud inicial sin planos. En la página de Gas o Agua potable, pulsa Solicitar cotización e indica la comuna, el tipo de inmueble y el trabajo que necesitas. El equipo te dirá qué antecedentes hacen falta para evaluar el proyecto."
+  },
+  {
+    question: /^(?:que es|que significa|en que consiste) (?:el )?tc[- ]?6$/,
+    reply: "El TC6 es la declaración ante la SEC de una instalación interior de gas. El Sello Verde, en cambio, lo emite un organismo de certificación autorizado por la SEC. MAELSTROM puede evaluar el trámite que corresponde a tu proyecto."
+  },
+  {
+    question: /^(?:quien (?:emite|otorga|da) (?:el )?sello verde|(?:cual es la )?diferencia entre (?:el )?tc[- ]?6 y (?:el )?sello verde|(?:cual es la )?diferencia entre (?:el )?sello verde y (?:el )?tc[- ]?6)$/,
+    reply: "El Sello Verde lo emite un organismo de certificación autorizado por la SEC. El TC6 es la declaración de la instalación interior de gas ante la SEC. MAELSTROM ofrece revisión, corrección de observaciones y apoyo con el trámite que corresponda."
+  },
+  {
+    question: /^(?:que es|en que consiste|para que sirve) (?:una |la )?memoria de calculo(?: (?:de gas|de agua potable|hidraulica))?$/,
+    reply: "La memoria de cálculo documenta los criterios que se usaron para dimensionar la instalación. Complementa los planos y puede considerar, según el proyecto, la demanda y las condiciones de servicio. MAELSTROM ofrece este servicio en gas y agua potable."
+  },
+  {
+    question: /^(?:donde (?:esta|queda) (?:la oficina(?: de maelstrom)?|maelstrom)|cual es (?:su|la) direccion(?: de maelstrom)?)$/,
+    reply: "La oficina de MAELSTROM está en Valdivia #300, oficina 1003, Los Ángeles, Chile. Puedes contactarnos en contacto@mstm.cl o al +56 43 263 8191."
+  }
+];
+
+function commonReply(question) {
+  const normalized = question.toLowerCase().normalize("NFD").replace(/\p{Mark}/gu, "")
+    .trim().replace(/^¿\s*/, "").replace(/[?.!]+$/, "").trim().replace(/\s+/g, " ");
+  return commonQuestions.find(entry => entry.question.test(normalized))?.reply;
+}
+
 function chatContents(messages) {
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 19) return null;
 
@@ -159,9 +196,6 @@ async function chat(request, env) {
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/x-www-form-urlencoded" || !request.body) {
     return respond({ error: "Formato de consulta no válido." }, 415);
   }
-  if (!env.GEMINI_API_KEY) {
-    return respond({ error: "El asistente está fuera de servicio." }, 503);
-  }
 
   const reader = request.body.getReader();
   const decoder = new TextDecoder();
@@ -197,6 +231,14 @@ async function chat(request, env) {
   const contents = chatContents(messages);
   if (!contents) {
     return respond({ error: "Revisa el historial y escribe una pregunta de hasta 500 caracteres." }, 400);
+  }
+
+  const latestQuestion = contents.at(-1).parts[0].text;
+  const directReply = commonReply(latestQuestion);
+  if (directReply) return respond({ reply: directReply });
+
+  if (!env.GEMINI_API_KEY) {
+    return respond({ error: "El asistente está fuera de servicio." }, 503);
   }
 
   let phase = "quota";
