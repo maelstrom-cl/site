@@ -15,10 +15,11 @@ function setOpen(open) {
   (open ? field : toggle).focus();
 }
 
-function addMessage(label, content) {
+function addMessage(speaker, content) {
   const entry = document.createElement("p");
+  entry.className = "ma-chat-message " + (speaker === "visitor" ? "ma-chat-visitor" : "ma-chat-assistant");
   const name = document.createElement("strong");
-  name.textContent = label;
+  name.textContent = speaker === "visitor" ? "Tú" : "Asistente";
   entry.append(name, document.createTextNode(content));
   log.append(entry);
   log.scrollTop = log.scrollHeight;
@@ -117,10 +118,10 @@ form.addEventListener("submit", async event => {
   const adult = form.elements.adult.checked ? "yes" : "";
   if (!question || send.disabled) return;
   const messages = [...history, { role: "user", text: question }];
-  addMessage("Tú", question);
+  addMessage("visitor", question);
   field.value = "";
   send.disabled = true;
-  const pending = addMessage("Asistente", "Preparando respuesta…");
+  const pending = addMessage("assistant", "Preparando respuesta…");
   pending.setAttribute("aria-busy", "true");
   const writer = replyWriter(pending);
   try {
@@ -135,7 +136,7 @@ form.addEventListener("submit", async event => {
     } else {
       const data = await response.json();
       if (!response.ok || !data.reply) {
-        pending.lastChild.nodeValue = data.error || "Puedes escribirnos a contacto@mstm.cl.";
+        pending.lastChild.nodeValue = data.error || "No pudimos obtener una respuesta. Puedes intentarlo de nuevo.";
         return;
       }
       reply = data.reply;
@@ -147,7 +148,7 @@ form.addEventListener("submit", async event => {
   } catch {
     await writer.finish();
     if (pending.lastChild.nodeValue === "Preparando respuesta…") {
-      pending.lastChild.nodeValue = "No se pudo conectar. Puedes escribirnos a contacto@mstm.cl.";
+      pending.lastChild.nodeValue = "No se pudo conectar. Puedes intentarlo de nuevo.";
     } else {
       pending.lastChild.nodeValue += "\nLa respuesta se interrumpió. Puedes volver a intentar.";
     }
