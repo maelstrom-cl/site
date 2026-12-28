@@ -45,6 +45,32 @@ function chatContents(messages) {
   return messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
 }
 
+async function requestGemini(apiKey, contents) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent";
+  const options = {
+    method: "POST",
+    headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: chatInstructions }] },
+      contents,
+      generationConfig: { maxOutputTokens: 250, thinkingConfig: { thinkingLevel: "minimal" } }
+    })
+  };
+
+  try {
+    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
+    if (![500, 502, 503, 504].includes(response.status)) return response;
+    console.warn("Gemini chat retry: HTTP", response.status);
+    await response.body?.cancel();
+  } catch (error) {
+    if (error?.name !== "TimeoutError" && !(error instanceof TypeError)) throw error;
+    console.warn("Gemini chat retry: timeout or connection error");
+  }
+
+  await new Promise(resolve => setTimeout(resolve, 500));
+  return fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
+}
+
 async function chat(request, env) {
   const origin = request.headers.get("Origin");
   const respond = (data, status) => json(data, status, origin);
@@ -92,6 +118,7 @@ async function chat(request, env) {
     return respond({ error: "Revisa el historial y escribe una pregunta de hasta 500 caracteres." }, 400);
   }
 
+  let phase = "quota";
   try {
     const day = new Date().toISOString().slice(0, 10);
     const reservation = await env.DB.prepare(
@@ -104,27 +131,23 @@ async function chat(request, env) {
       return respond({ error: "El chat alcanzó su límite diario. Puedes escribirnos por correo." }, 429);
     }
 
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-helium:generateContent", {
-      method: "POST",
-      headers: { "x-goog-api-key": env.GEMINI_API_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: chatInstructions }] },
-        contents,
-        generationConfig: { maxOutputTokens: 250, thinkingConfig: { thinkingLevel: "minimal" } }
-      }),
-      signal: AbortSignal.timeout(15000)
-    });
+    phase = "gemini";
+    const response = await requestGemini(env.GEMINI_API_KEY, contents);
     if (response.status === 429) {
       return respond({ error: "Gemini alcanzó su cuota de uso. Puedes escribirnos por correo." }, 429);
     }
-    if (!response.ok) throw new Error("El servicio de IA no respondió correctamente.");
+    if (!response.ok) {
+      console.warn("Gemini chat unavailable: HTTP", response.status);
+      return respond({ error: "El asistente no está disponible en este momento." }, 503);
+    }
     const result = await response.json();
     const reply = result.candidates?.[0]?.content?.parts
       ?.filter(part => !part.thought && typeof part.text === "string")
       .map(part => part.text).join("\n").trim();
     if (!reply) throw new Error("Respuesta vacía.");
     return respond({ reply });
-  } catch {
+  } catch (error) {
+    console.warn("Chat unavailable:", phase, error?.name === "TimeoutError" ? "timeout" : "request failed");
     return respond({ error: "El asistente no está disponible en este momento." }, 503);
   }
 }

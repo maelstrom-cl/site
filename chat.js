@@ -45,7 +45,7 @@ form.addEventListener("submit", async event => {
     const response = await fetch(form.action, {
       method: "POST",
       body: new URLSearchParams({ messages: JSON.stringify(messages), adult, country: adult ? "CL" : "" }),
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(30000)
     });
     const data = await response.json();
     pending.remove();
