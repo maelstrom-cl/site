@@ -116,8 +116,26 @@ function chatContents(messages) {
   return messages.map(({ role, text }) => ({ role, parts: [{ text }] }));
 }
 
-const primaryModel = "gemini-helium";
-const backupModel = "gemini-3.5-flash-lite";
+const primaryModel = "gemini-3.5-flash-lite";
+const complexModel = "gemini-helium";
+const temporaryStatuses = new Set([500, 502, 503, 504]);
+
+function needsDeeperReasoning(question, hasHistory) {
+  const normalized = question.toLowerCase().normalize("NFD").replace(/\p{Mark}/gu, "");
+  if ((normalized.match(/\?/g) ?? []).length > 1) return true;
+
+  const discussesBothServices = /\bgas\b/.test(normalized) && /\bagua potable\b/.test(normalized);
+  const combinesConditions = /\b(?:y ademas|pero|al mismo tiempo|tambien)\b/.test(normalized);
+  const asksForTradeoffs = /\b(?:que conviene|que deberia hacer primero|en que orden|que opcion recomiendas|cual es la mejor opcion|por donde empiezo|que deberia priorizar)\b/.test(normalized);
+  const refersToHistory = /\b(?:en ese caso|con esos antecedentes|en mi caso|con todo lo anterior|de las opciones anteriores)\b/.test(normalized);
+  return (discussesBothServices && combinesConditions) ||
+    (asksForTradeoffs && (combinesConditions || discussesBothServices || hasHistory)) ||
+    (hasHistory && refersToHistory && combinesConditions);
+}
+
+function isTemporaryConnectionError(error) {
+  return error?.name === "TimeoutError" || error instanceof TypeError;
+}
 
 async function requestGemini(apiKey, contents, stream, model, budget) {
   const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
@@ -128,7 +146,10 @@ async function requestGemini(apiKey, contents, stream, model, budget) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: chatInstructions }] },
       contents,
-      generationConfig: { maxOutputTokens: 250, thinkingConfig: { thinkingLevel: "minimal" } }
+      generationConfig: {
+        maxOutputTokens: model === complexModel ? 600 : 250,
+        thinkingConfig: { thinkingLevel: model === complexModel ? "low" : "minimal" }
+      }
     })
   };
 
@@ -137,20 +158,36 @@ async function requestGemini(apiKey, contents, stream, model, budget) {
     signal: AbortSignal.any([budget, AbortSignal.timeout(12000)])
   });
 
-  if (model === backupModel) return send();
+  if (model === complexModel) return send();
 
   try {
     const response = await send();
-    if (![500, 502, 503, 504].includes(response.status)) return response;
+    if (!temporaryStatuses.has(response.status)) return response;
     console.warn("Gemini chat retry: HTTP", response.status);
     await response.body?.cancel();
   } catch (error) {
-    if (error?.name !== "TimeoutError" && !(error instanceof TypeError)) throw error;
+    if (!isTemporaryConnectionError(error) || budget.aborted) throw error;
     console.warn("Gemini chat retry: timeout or connection error");
   }
 
   await new Promise(resolve => setTimeout(resolve, 500));
   return send();
+}
+
+async function routeGemini(apiKey, contents, stream, useComplexModel) {
+  const budget = AbortSignal.timeout(26000);
+  if (useComplexModel) {
+    try {
+      const response = await requestGemini(apiKey, contents, stream, complexModel, budget);
+      if (response.status !== 429 && !temporaryStatuses.has(response.status)) return response;
+      console.info("Gemini chat: Flash-Lite after Helium HTTP", response.status);
+      await response.body?.cancel();
+    } catch (error) {
+      if (!isTemporaryConnectionError(error) || budget.aborted) throw error;
+      console.info("Gemini chat: Flash-Lite after Helium connection error");
+    }
+  }
+  return requestGemini(apiKey, contents, stream, primaryModel, budget);
 }
 
 function streamReply(response, origin) {
@@ -237,7 +274,8 @@ async function chat(request, env) {
     return respond({ error: "Revisa el historial y escribe una pregunta de hasta 500 caracteres." }, 400);
   }
 
-  const latestQuestion = contents.at(-1).parts[0].text;
+  const latestMessage = messages.at(-1);
+  const latestQuestion = typeof latestMessage === "string" ? latestMessage : latestMessage.text;
   const directReply = commonReply(latestQuestion);
   if (directReply) return respond({ reply: directReply });
 
@@ -259,15 +297,10 @@ async function chat(request, env) {
     }
 
     phase = "gemini";
-    const budget = AbortSignal.timeout(26000);
-    let response = await requestGemini(env.GEMINI_API_KEY, contents, stream, primaryModel, budget);
+    const useComplexModel = needsDeeperReasoning(latestQuestion, messages.length > 1);
+    const response = await routeGemini(env.GEMINI_API_KEY, contents, stream, useComplexModel);
     if (response.status === 429) {
-      console.info("Gemini chat: using backup model after Helium quota response");
-      await response.body?.cancel();
-      response = await requestGemini(env.GEMINI_API_KEY, contents, stream, backupModel, budget);
-    }
-    if (response.status === 429) {
-      return respond({ error: "Los modelos de Gemini alcanzaron su cuota de uso. Puedes escribirnos por correo." }, 429);
+      return respond({ error: "Gemini alcanzó el límite del nivel gratuito. Puedes volver a intentarlo más tarde." }, 429);
     }
     if (!response.ok) {
       console.warn("Gemini chat unavailable: HTTP", response.status);
