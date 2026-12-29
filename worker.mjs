@@ -21,7 +21,46 @@ function json(data, status = 200, origin) {
   return Response.json(data, { status, headers: apiHeaders(origin) });
 }
 
-async function solicitud(request, env) {
+async function notificarSolicitud(env, datos) {
+  const { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad } = datos;
+  const area = especialidad === "gas" ? "Gas" : "Agua potable";
+  try {
+    const response = await fetch("https://formspree.io/f/" + env.COTIZACIONES_FORM_ID, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        subject: `Cotización de ${area} · ${folio}`,
+        email,
+        Folio: folio,
+        Especialidad: area,
+        Nombre: nombre,
+        "Teléfono": telefono || "Sin teléfono",
+        Comuna: comuna,
+        "Tipo de instalación": tipo,
+        Servicio: servicio,
+        message: descripcion
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(8000)
+    });
+    await response.body?.cancel();
+    if (!response.ok) {
+      console.warn("El servicio de cotizaciones rechazó el envío", datos.folio, response.status);
+      return;
+    }
+  } catch {
+    console.warn("No se pudo conectar al servicio de cotizaciones", folio);
+    return;
+  }
+  try {
+    await env.DB.prepare("UPDATE solicitudes SET correo_aceptado_en = CURRENT_TIMESTAMP WHERE folio = ?")
+      .bind(folio).run();
+  } catch {
+    console.warn("No se pudo guardar el estado del correo", folio);
+  }
+}
+
+async function solicitud(request, env, ctx) {
   const origin = request.headers.get("Origin");
   const fail = (error, status = 400) => json({ error }, status, origin);
   if (origin !== new URL(request.url).origin && !githubPagesOrigins.has(origin)) {
@@ -77,6 +116,11 @@ async function solicitud(request, env) {
   } catch {
     return fail("No pudimos registrar la solicitud. Vuelve a intentarlo en unos minutos.", 503);
   }
+  if (/^[a-z0-9]+$/i.test(env.COTIZACIONES_FORM_ID ?? "")) {
+    const envio = notificarSolicitud(env, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad });
+    if (ctx) ctx.waitUntil(envio);
+    else await envio;
+  }
   if (!request.headers.get("Accept")?.includes("application/json")) {
     return new Response('<!doctype html><html lang="es"><meta charset="utf-8"><title>Solicitud recibida</title><h1>Solicitud recibida</h1><p>Folio ' + folio + '</p><a href="/#contacto">Volver al sitio</a></html>',
       { status: 201, headers: { ...securityHeaders, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -85,10 +129,10 @@ async function solicitud(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
     if (path === "/api/chat" && request.method === "POST") return chat(request, env);
-    if (path === "/api/solicitudes" && request.method === "POST") return solicitud(request, env);
+    if (path === "/api/solicitudes" && request.method === "POST") return solicitud(request, env, ctx);
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "Método no permitido." }, 405);
     }
