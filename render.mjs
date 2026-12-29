@@ -101,7 +101,7 @@ ${footer}
       <button type="button" class="ma-chat-close" aria-label="Cerrar chat">×</button>
     </div>
     <div class="ma-chat-log" role="log" aria-label="Conversación" tabindex="0">
-      <p class="ma-chat-message ma-chat-assistant"><strong>Asistente</strong>Hola. ¿En qué puedo ayudarte con los servicios de MAELSTROM?</p>
+      <p class="ma-chat-message ma-chat-assistant"><strong>Asistente</strong>Hola. ¿En qué podemos ayudarte?</p>
     </div>
     <form action="${forGithub ? publicSite : ""}/api/chat" method="post">
       <label class="sr-only" for="ma-chat-question">Tu pregunta</label>
