@@ -3,7 +3,7 @@ const servicios = new Set(["Instalación nueva", "Planimetría", "Revisión téc
   "Memoria de cálculo", "Corrección de observaciones", "Tramitación SEC", "Consulta por proyectos", "Otros"]);
 
 const especialidades = new Set(["gas", "hidraulica"]);
-const githubPagesOrigin = "https://maelstrom-cl.github.io";
+const githubPagesOrigins = new Set(["https://maelstrom-cl.github.io", "https://dev.maelstrom.cl"]);
 
 const securityHeaders = {
   "Content-Security-Policy": "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -13,7 +13,7 @@ const securityHeaders = {
 
 function apiHeaders(origin) {
   const headers = { ...securityHeaders, "Cache-Control": "no-store", Vary: "Origin" };
-  if (origin === githubPagesOrigin) headers["Access-Control-Allow-Origin"] = githubPagesOrigin;
+  if (githubPagesOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 
@@ -24,7 +24,7 @@ function json(data, status = 200, origin) {
 async function solicitud(request, env) {
   const origin = request.headers.get("Origin");
   const fail = (error, status = 400) => json({ error }, status, origin);
-  if (origin !== new URL(request.url).origin && origin !== githubPagesOrigin) {
+  if (origin !== new URL(request.url).origin && !githubPagesOrigins.has(origin)) {
     return fail("Abre el formulario desde nuestro sitio.", 403);
   }
   if (!request.headers.get("Content-Type")?.startsWith("application/x-www-form-urlencoded")) {

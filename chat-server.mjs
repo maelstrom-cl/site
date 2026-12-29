@@ -243,7 +243,7 @@ function streamReply(response, origin) {
 async function chat(request, env) {
   const origin = request.headers.get("Origin");
   const respond = (data, status) => json(data, status, origin);
-  if (origin !== new URL(request.url).origin && origin !== githubPagesOrigin) {
+  if (origin !== new URL(request.url).origin && !githubPagesOrigins.has(origin)) {
     return respond({ error: "Abre el chat desde nuestro sitio." }, 403);
   }
   if (request.headers.get("Content-Type")?.split(";")[0] !== "application/x-www-form-urlencoded" || !request.body) {
