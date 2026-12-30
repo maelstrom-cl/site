@@ -83,7 +83,7 @@ export async function renderPages({ forGithub = false } = {}) {
       .replace(/href="maelstrom-remolino.png" type="image\/png"/, `href="${resource("favicon-maelstrom-light.svg")}" type="image/svg+xml" sizes="any"`)
       .replace(/<link rel="stylesheet"[^>]*>/, `<script src="${resource("tema.js")}?v=3"></script><link rel="stylesheet" href="${resource("estilos.css")}?v=ingenieria"><link rel="stylesheet" href="${resource("marca-ui.css")}?v=reunion-equipo"><link rel="stylesheet" href="${resource("tema.css")}?v=1">`)
       .replace("</head>", `<link rel="stylesheet" href="${resource("chat.css")}?v=indicador"><script src="${resource("chat.js")}?v=indicador" type="module"></script>\n</head>`)
-      .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=cotizacion-segura"`);
+      .replace(/src="sitio.js[^"]*"/, `src="${resource("sitio.js")}?v=verificacion-cotizaciones"`);
     const contact = specialtyPage ? renderContact(area) : "";
     const images = content.replace(/src="([\w-]+\.jpg)"/g, (_, file) => `src="${resource(file)}"`);
     return `${head}\n<body class="page-${area}">

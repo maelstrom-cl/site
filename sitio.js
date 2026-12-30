@@ -63,6 +63,41 @@ if (form?.dataset.securePage && location.protocol === "http:" && location.hostna
 } else if (form) {
   const result = document.querySelector("#resultado");
   const submit = form.querySelector("button");
+  const contactSettings = fetch(new URL("contacto", form.action), { headers: { Accept: "application/json" } })
+    .then(response => response.ok ? response.json() : {})
+    .catch(() => ({}));
+
+  async function verifyQuote(sitekey) {
+    if (!window.turnstile) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); reject(new Error("No se pudo cargar la verificación. Inténtalo de nuevo.")); };
+        document.head.append(script);
+      });
+    }
+    const container = document.createElement("div");
+    submit.before(container);
+    let widget;
+    try {
+      return await new Promise((resolve, reject) => {
+        const fail = () => reject(new Error("No pudimos completar la verificación. Vuelve a intentarlo."));
+        widget = window.turnstile.render(container, {
+          sitekey,
+          appearance: "interaction-only",
+          "response-field": false,
+          callback: resolve,
+          "error-callback": fail,
+          "timeout-callback": fail,
+          "expired-callback": fail
+        });
+      });
+    } finally {
+      if (widget !== undefined) window.turnstile.remove(widget);
+      container.remove();
+    }
+  }
 
   for (const link of document.querySelectorAll("[data-type], [data-service]")) {
     link.addEventListener("click", () => {
@@ -86,9 +121,16 @@ if (form?.dataset.securePage && location.protocol === "http:" && location.hostna
     result.textContent = "Enviando solicitud…";
 
     try {
+      const body = new URLSearchParams(new FormData(form));
+      const { turnstileSiteKey } = await contactSettings;
+      if (turnstileSiteKey) {
+        result.textContent = "Verificando solicitud…";
+        body.set("cf-turnstile-response", await verifyQuote(turnstileSiteKey));
+        result.textContent = "Enviando solicitud…";
+      }
       const response = await fetch(form.action, {
         method: "POST",
-        body: new URLSearchParams(new FormData(form)),
+        body,
         headers: { Accept: "application/json" }
       });
       const data = await response.json();
@@ -107,8 +149,7 @@ if (form?.dataset.securePage && location.protocol === "http:" && location.hostna
     }
   });
 
-  fetch(new URL("contacto", form.action), { headers: { Accept: "application/json" } })
-    .then(response => response.ok ? response.json() : {})
+  contactSettings
     .then(({ email, telefono }) => {
       const contact = document.querySelector("#direct-contact");
       for (const [value, protocol] of [[email, "mailto:"], [telefono, "tel:"]]) {

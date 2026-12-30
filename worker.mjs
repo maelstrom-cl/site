@@ -21,7 +21,7 @@ function json(data, status = 200, origin) {
   return Response.json(data, { status, headers: apiHeaders(origin) });
 }
 
-async function notificarSolicitud(env, origin, datos) {
+async function notificarSolicitud(env, origin, datos, captcha) {
   const { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad } = datos;
   const area = especialidad === "gas" ? "Gas" : "Agua potable";
   try {
@@ -38,7 +38,8 @@ async function notificarSolicitud(env, origin, datos) {
         Comuna: comuna,
         "Tipo de instalación": tipo,
         Servicio: servicio,
-        message: descripcion
+        message: descripcion,
+        ...(captcha ? { "cf-turnstile-response": captcha } : {})
       }),
       redirect: "error",
       signal: AbortSignal.timeout(8000)
@@ -94,6 +95,10 @@ async function solicitud(request, env, ctx) {
   const body = new URLSearchParams(encoded);
   const get = field => (body.get(field) ?? "").trim();
   if (get("website")) return fail("No pudimos validar la solicitud.");
+  const captcha = env.COTIZACIONES_TURNSTILE_SITE_KEY ? get("cf-turnstile-response") : "";
+  if (env.COTIZACIONES_TURNSTILE_SITE_KEY && (!captcha || captcha.length > 2048)) {
+    return fail("Completa la verificación de seguridad e inténtalo de nuevo.");
+  }
   const nombre = get("nombre");
   const email = get("email");
   const telefono = get("telefono");
@@ -117,7 +122,7 @@ async function solicitud(request, env, ctx) {
     return fail("No pudimos registrar la solicitud. Vuelve a intentarlo en unos minutos.", 503);
   }
   if (/^[a-z0-9]+$/i.test(env.COTIZACIONES_FORM_ID ?? "")) {
-    const envio = notificarSolicitud(env, origin, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad });
+    const envio = notificarSolicitud(env, origin, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad }, captcha);
     if (ctx) ctx.waitUntil(envio);
     else await envio;
   }
@@ -137,17 +142,23 @@ export default {
       return json({ error: "Método no permitido." }, 405);
     }
     if (path === "/api/contacto") {
-      return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null }, 200, request.headers.get("Origin"));
+      return json({ email: env.CONTACTO_EMAIL ?? null, telefono: env.CONTACTO_TELEFONO ?? null,
+        turnstileSiteKey: env.COTIZACIONES_TURNSTILE_SITE_KEY ?? null }, 200, request.headers.get("Origin"));
     }
     if (path === "/gas" || path === "/hidraulica" || path === "/integridad") {
       const canonical = new URL(request.url);
       canonical.pathname += "/";
       return Response.redirect(canonical, 308);
     }
-    const asset = assets.get(path.replace(/\/index\.html$/, "/"));
+    const route = path.replace(/\/index\.html$/, "/");
+    const asset = assets.get(route);
     if (!asset) return json({ error: "Página no encontrada." }, 404);
+    const headers = { ...securityHeaders, "Content-Type": asset.type, "Cache-Control": asset.type.startsWith("text/html") ? "no-cache" : "public, max-age=300" };
+    if (env.COTIZACIONES_TURNSTILE_SITE_KEY && (route === "/gas/" || route === "/hidraulica/")) {
+      headers["Content-Security-Policy"] += "; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com";
+    }
     return new Response(request.method === "HEAD" ? null : Uint8Array.from(atob(asset.data), character => character.charCodeAt(0)), {
-      headers: { ...securityHeaders, "Content-Type": asset.type, "Cache-Control": asset.type.startsWith("text/html") ? "no-cache" : "public, max-age=300" }
+      headers
     });
   }
 };
