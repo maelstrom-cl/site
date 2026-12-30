@@ -22,38 +22,41 @@ function json(data, status = 200, origin) {
 }
 
 async function notificarSolicitud(env, datos) {
-  const { folio } = datos;
-  const body = JSON.stringify(datos);
-  for (let intento = 0; intento < 2; intento++) {
-    let status;
-    try {
-      const response = await fetch("https://maelstrom.cl/cotizaciones-api.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Maelstrom-Cotizaciones": env.COTIZACIONES_TOKEN },
-        body,
-        redirect: "error",
-        signal: AbortSignal.timeout(6000)
-      });
-      status = response.status;
-      await response.body?.cancel();
-    } catch {
-      if (intento === 0) continue;
-      console.warn("No se pudo conectar al servicio de cotizaciones", folio);
+  const { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad } = datos;
+  const area = especialidad === "gas" ? "Gas" : "Agua potable";
+  try {
+    const response = await fetch("https://formspree.io/f/" + env.COTIZACIONES_FORM_ID, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        subject: `Cotización de ${area} · ${folio}`,
+        email,
+        Folio: folio,
+        Especialidad: area,
+        Nombre: nombre,
+        "Teléfono": telefono || "Sin teléfono",
+        Comuna: comuna,
+        "Tipo de instalación": tipo,
+        Servicio: servicio,
+        message: descripcion
+      }),
+      redirect: "error",
+      signal: AbortSignal.timeout(8000)
+    });
+    await response.body?.cancel();
+    if (!response.ok) {
+      console.warn("El servicio de cotizaciones rechazó el envío", datos.folio, response.status);
       return;
     }
-    if (status === 204) {
-      try {
-        await env.DB.prepare("UPDATE solicitudes SET correo_aceptado_en = CURRENT_TIMESTAMP WHERE folio = ?")
-          .bind(folio).run();
-      } catch {
-        console.warn("No se pudo guardar el estado del correo", folio);
-      }
-      return;
-    }
-    if (status < 500 || intento === 1) {
-      console.warn("El servicio de cotizaciones rechazó el envío", folio, status);
-      return;
-    }
+  } catch {
+    console.warn("No se pudo conectar al servicio de cotizaciones", folio);
+    return;
+  }
+  try {
+    await env.DB.prepare("UPDATE solicitudes SET correo_aceptado_en = CURRENT_TIMESTAMP WHERE folio = ?")
+      .bind(folio).run();
+  } catch {
+    console.warn("No se pudo guardar el estado del correo", folio);
   }
 }
 
@@ -113,7 +116,7 @@ async function solicitud(request, env, ctx) {
   } catch {
     return fail("No pudimos registrar la solicitud. Vuelve a intentarlo en unos minutos.", 503);
   }
-  if (env.COTIZACIONES_TOKEN) {
+  if (/^[a-z0-9]+$/i.test(env.COTIZACIONES_FORM_ID ?? "")) {
     const envio = notificarSolicitud(env, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad });
     if (ctx) ctx.waitUntil(envio);
     else await envio;

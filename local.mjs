@@ -19,7 +19,7 @@ if (!columns.some(column => column.name === "correo_aceptado_en")) {
 }
 const env = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-  COTIZACIONES_TOKEN: process.env.COTIZACIONES_TOKEN,
+  COTIZACIONES_FORM_ID: process.env.COTIZACIONES_FORM_ID,
   DB: { prepare: sql => ({ bind: (...args) => ({ run: () => db.prepare(sql).run(...args) }) }) },
   CONTACTO_EMAIL: process.env.CONTACTO_EMAIL,
   CONTACTO_TELEFONO: process.env.CONTACTO_TELEFONO
