@@ -56,7 +56,11 @@ document.addEventListener("keydown", event => {
 });
 
 const form = document.querySelector("#solicitud");
-if (form) {
+if (form?.dataset.securePage && location.protocol === "http:" && location.hostname === "dev.maelstrom.cl") {
+  const securePage = new URL(form.dataset.securePage);
+  securePage.hash = location.hash;
+  location.replace(securePage.href);
+} else if (form) {
   const result = document.querySelector("#resultado");
   const submit = form.querySelector("button");
 
