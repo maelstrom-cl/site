@@ -21,19 +21,19 @@ function json(data, status = 200, origin) {
   return Response.json(data, { status, headers: apiHeaders(origin) });
 }
 
-async function notificarSolicitud(env, datos) {
+async function notificarSolicitud(env, origin, datos) {
   const { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad } = datos;
   const area = especialidad === "gas" ? "Gas" : "Agua potable";
   try {
     const response = await fetch("https://formspree.io/f/" + env.COTIZACIONES_FORM_ID, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", Referer: new URL("/", origin).href },
       body: JSON.stringify({
         subject: `Cotización de ${area} · ${folio}`,
         email,
         Folio: folio,
         Especialidad: area,
-        Nombre: nombre,
+        name: nombre,
         "Teléfono": telefono || "Sin teléfono",
         Comuna: comuna,
         "Tipo de instalación": tipo,
@@ -117,7 +117,7 @@ async function solicitud(request, env, ctx) {
     return fail("No pudimos registrar la solicitud. Vuelve a intentarlo en unos minutos.", 503);
   }
   if (/^[a-z0-9]+$/i.test(env.COTIZACIONES_FORM_ID ?? "")) {
-    const envio = notificarSolicitud(env, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad });
+    const envio = notificarSolicitud(env, origin, { folio, nombre, email, telefono, comuna, tipo, servicio, descripcion, especialidad });
     if (ctx) ctx.waitUntil(envio);
     else await envio;
   }
