@@ -119,7 +119,7 @@ body {
 .about-general { padding: clamp(24px, 5vw, 58px); margin-bottom: 36px; }
 
 .sector-grid, .service-grid { margin-top: 27px; }
-.sector.home { --sector-photo: url("domiciliaria.jpg"); }
+.page-gas .sector.home { --sector-photo: url("cocina-gas-domiciliaria.jpg"); }
 .sector.shop { --sector-photo: url("comercial.jpg"); }
 .sector.plant { --sector-photo: url("industrial.jpg"); }
 .page-hidraulica .sector.home { --sector-photo: url("agua-domicilio.jpg"); }
